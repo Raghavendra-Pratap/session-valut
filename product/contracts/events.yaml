@@ -1,0 +1,10 @@
+# events — session-vault
+
+No remote event bus yet. Local side effects:
+
+| Event | Where |
+|-------|--------|
+| assignments updated | `session-vault/meta/assignments.json` |
+| relink | rebuilds `session-vault/by-product/<slug>/` |
+| scrape | writes `by-workspace/`, reports under `meta/` |
+| mirror hook | `session-vault/inbox/<date>/` |

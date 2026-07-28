@@ -1,0 +1,31 @@
+# Dependencies / build
+node_modules/
+app/ui/node_modules/
+app/ui/dist/
+dist/
+build/
+*.tsbuildinfo
+
+# Env / secrets
+.env
+.env.*
+!.env.example
+!.env.production.example
+
+# Runtime
+app/run/
+app/logs/
+*.log
+.DS_Store
+__pycache__/
+*.pyc
+
+# NEVER commit Session Vault data
+session-vault/
+**/by-workspace/
+**/by-product/
+**/inbox/
+**/checkpoints/
+**/meta/assignments.json
+**/meta/product-map.json
+**/meta/*-report.json

@@ -1,0 +1,193 @@
+openapi: 3.1.0
+info:
+  title: session-vault Mapper API
+  version: 0.1.0
+  description: |
+    Local HTTP API for Session Vault Mapper. Implemented in
+    `session-dev/scripts/vault_api.py`. Serves built UI from `session-dev/ui/dist`.
+servers:
+  - url: http://127.0.0.1:8790
+    description: Default daemon port (see start_vault_api.sh; may pick 8790–8819)
+paths:
+  /api/health:
+    get:
+      summary: Liveness
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok: { type: boolean }
+                  vault: { type: string }
+  /api/catalog:
+    get:
+      summary: Sessions, workspaces, products, assignment summary
+      responses:
+        "200":
+          description: Catalog payload for Mapper
+  /api/assignments:
+    get:
+      summary: Raw assignments.json
+      responses:
+        "200":
+          description: Assignments document
+    put:
+      summary: Update assignments
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                mode:
+                  type: string
+                  enum: [replace, link, unlink]
+                session_products: { type: object }
+                workspace_products: { type: object }
+                sessions: { type: array, items: { type: string } }
+                workspaces: { type: array, items: { type: string } }
+                products: { type: array, items: { type: string } }
+      responses:
+        "200":
+          description: Updated assignments
+  /api/session/{composerId}:
+    get:
+      summary: Session detail with transcript exchanges and artifacts
+      parameters:
+        - name: composerId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Session detail
+        "404":
+          description: Not found in vault
+  /api/workspace/{workspaceId}:
+    get:
+      summary: Workspace detail
+      parameters:
+        - name: workspaceId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Workspace detail
+        "404":
+          description: Not found
+  /api/products:
+    post:
+      summary: Add product slug to product-map
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                slug: { type: string }
+                aliases: { type: array, items: { type: string } }
+                notes: { type: string }
+      responses:
+        "200":
+          description: Created / updated
+  /api/products/{slug}:
+    patch:
+      summary: Rename, edit aliases/notes, or archive a product
+      parameters:
+        - name: slug
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                slug:
+                  type: string
+                  description: New slug (rename)
+                aliases: { type: array, items: { type: string } }
+                notes: { type: string }
+                archived: { type: boolean }
+                relink: { type: boolean, default: true }
+      responses:
+        "200":
+          description: Updated product
+        "400":
+          description: Invalid slug
+        "409":
+          description: Target slug already exists
+    delete:
+      summary: Remove product from map and strip assignments (keeps by-product files)
+      parameters:
+        - name: slug
+          in: path
+          required: true
+          schema: { type: string }
+        - name: relink
+          in: query
+          schema: { type: string, enum: ["0", "1"], default: "1" }
+      responses:
+        "200":
+          description: Deleted from map
+  /api/relink:
+    post:
+      summary: Rebuild by-product packs from assignments
+      responses:
+        "200":
+          description: Relink report
+  /api/discover:
+    get:
+      summary: Auto-find Cursor install and workspaces under scan roots
+      parameters:
+        - name: root
+          in: query
+          schema: { type: string }
+          description: Drive or folder root (repeatable)
+        - name: walk
+          in: query
+          schema: { type: string, enum: ["0", "1"] }
+          description: Walk first root for .code-workspace / .cursor markers
+      responses:
+        "200":
+          description: Discovery report
+  /api/scrape:
+    post:
+      summary: Scrape Cursor workspaces into the vault (optional root filter)
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                roots: { type: array, items: { type: string } }
+                all: { type: boolean }
+                walk: { type: boolean }
+                discover_only: { type: boolean }
+                relink: { type: boolean, default: true }
+      responses:
+        "200":
+          description: Scrape + optional discover report
+        "400":
+          description: Cursor DB missing or bad roots
+components:
+  schemas:
+    Exchange:
+      type: object
+      description: One user↔assistant turn with optional artifacts
+      properties:
+        userText: { type: string }
+        assistantText: { type: string }
+        edits: { type: array }
+        context: { type: array }
+        shared: { type: array }
+        changes: { type: object }
+security: []
